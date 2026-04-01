@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Cats Arcade</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<section id="loginPage" class="page active">
+  <div class="login-container">
+    <h1>schoology</h1>
+    <div class="login-box">
+      <h2>Enter Password</h2>
+      <input type="password" id="passwordInput" placeholder="Enter password..." onkeypress="if(event.key==='Enter') login()">
+      <button onclick="login()">Login</button>
+      <p id="loginError" style="color: red; display:none;">Wrong password. Try again.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== NEON ANIMATED BACKGROUND ===== -->
+<div class="neon-background">
+  <!-- Gradient layers -->
+  <div class="gradient-layer layer-1"></div>
+  <div class="gradient-layer layer-2"></div>
+  <div class="gradient-layer layer-3"></div>
+  
+  <!-- Drifting cat shapes -->
+  <svg class="drifting-cats" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <g class="cat-shape cat-1">
+      <circle cx="30" cy="30" r="15" opacity="0.15"/>
+      <polygon points="30,15 25,10 35,10" opacity="0.15"/>
+    </g>
+    <g class="cat-shape cat-2">
+      <circle cx="70" cy="50" r="12" opacity="0.1"/>
+      <polygon points="70,35 65,30 75,30" opacity="0.1"/>
+    </g>
+    <g class="cat-shape cat-3">
+      <circle cx="50" cy="75" r="18" opacity="0.12"/>
+      <polygon points="50,55 45,50 55,50" opacity="0.12"/>
+    </g>
+  </svg>
+  
+  <!-- Pawprint particles -->
+  <div class="pawprint-container"></div>
+  
+  <!-- Cursor trail particles -->
+  <canvas id="cursorTrail"></canvas>
+</div>
+
+<!-- ===== PARALLAX BACKGROUND (KEPT FOR COMPATIBILITY) ===== -->
+<div class="parallax-bg" style="display: none;">
+  <div class="stars" style="--layer: 1;"></div>
+  <div class="stars" style="--layer: 2;"></div>
+  <div class="stars" style="--layer: 3;"></div>
+  <div class="neon-shape shape1"></div>
+  <div class="neon-shape shape2"></div>
+  <div class="neon-shape shape3"></div>
+</div>
+
+<!-- LOADING ANIMATION -->
+<div id="gameLoadingOverlay" class="loading-overlay" style="display:none;">
+  <div class="neon-loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text">Loading Game...</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none;">
+  <!-- TEMPLATE GENERATOR PASSCODE MODAL -->
+  <div id="templatePasscodeModal" class="modal" style="display:none;">
+    <div class="modal-content template-modal" onclick="event.stopPropagation()">
+      <span class="close" onclick="closeTemplatePasscodeModal()">&times;</span>
+      <h2>🔐 Unlock Template Generator</h2>
+      <p>Enter the secret passcode to unlock</p>
+      <div class="passcode-group">
+        <input type="password" id="templatePasscode" placeholder="Enter passcode..." maxlength="4" onkeypress="if(event.key==='Enter') verifyTemplatePasscode()">
+        <button onclick="verifyTemplatePasscode()" class="unlock-btn">Unlock</button>
+      </div>
+      <p id="passcodeError" style="color: #ff1493; display:none; font-weight: bold; margin-top: 15px;">❌ Wrong passcode!</p>
+    </div>
+  </div>
+  <header class="glassmorphic-header">
+    <div class="header-left">
+      <div class="cat-logo">🐱</div>
+      <h1>The Cats Arcade</h1>
+    </div>
+    <div class="header-controls">
+      <button id="templateUnlock" class="icon-button glowing-button secret-btn" onclick="openTemplatePasscodeModal()" title="Secret Feature" style="font-size: 14px;">🔓</button>
+      <button id="themeToggle" class="icon-button glowing-button" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+      <button onclick="showPage('settingsPage')" class="icon-button glowing-button" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <nav class="glassmorphic-nav">
+    <button class="nav-button cat-button" onclick="showPage('homePage')">
+      <span class="button-icon">🏠</span>
+      <span>Home</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('gamesPage')">
+      <span class="button-icon">🎮</span>
+      <span>Games</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('aiPage')">
+      <span class="button-icon">💬</span>
+      <span>AI Chat</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('requestPage')">
+      <span class="button-icon">📝</span>
+      <span>Requests</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('supportPage')">
+      <span class="button-icon">❤️</span>
+      <span>Support</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('templatePage')">
+      <span class="button-icon">🎁</span>
+      <span>Template</span>
+    </button>
+    <button class="nav-button cat-button" onclick="showPage('historyPage')">
+      <span class="button-icon">📚</span>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <!-- ANIMATED CAT ASSISTANT -->
+  <div id="catAssistant" class="cat-assistant" onclick="toggleCatPanel()">
+    <div class="cat-body">
+      <div class="cat-head">
+        <div class="cat-ear left"></div>
+        <div class="cat-ear right"></div>
+        <div class="cat-eye left"></div>
+        <div class="cat-eye right"></div>
+        <div class="cat-nose"></div>
+      </div>
+      <div class="cat-text">Meow!</div>
+    </div>
+  </div>
+
+  <!-- CAT ASSISTANT PANEL -->
+  <div id="catPanel" class="cat-panel" style="display:none;">
+    <div class="cat-panel-header">
+      <h3>🐱 Cat Facts</h3>
+      <button onclick="toggleCatPanel()" class="close-btn">✕</button>
+    </div>
+    <div id="catFact" class="cat-fact">Click the cat for a fun fact!</div>
+    <button onclick="getNewCatFact()" class="cat-fact-btn">Get New Fact</button>
+  </div>
+
+  <!-- HOME PAGE - ANIMATED DASHBOARD -->
+  <section id="homePage" class="page page-dashboard dashboard">
+    <h2 class="dashboard-title">Welcome to The Cats Arcade</h2>
+    <p class="dashboard-subtitle">Your Portal to Endless Entertainment</p>
+    
+    <div class="dashboard-cards">
+      <div class="dashboard-card" style="animation-delay: 0.1s;">
+        <div class="card-icon">🎮</div>
+        <h3>50+ Games</h3>
+        <p>Discover amazing games</p>
+      </div>
+      <div class="dashboard-card" style="animation-delay: 0.2s;">
+        <div class="card-icon">💬</div>
+        <h3>AI Chat</h3>
+        <p>Chat with our assistant</p>
+      </div>
+      <div class="dashboard-card" style="animation-delay: 0.4s;">
+        <div class="card-icon">📝</div>
+        <h3>Game Requests</h3>
+        <p>Request games or report bugs</p>
+      </div>
+      <div class="dashboard-card" style="animation-delay: 0.5s;">
+        <div class="card-icon">❤️</div>
+        <h3>Support Us</h3>
+        <p>Help keep the arcade running</p>
+      </div>
+      <div class="dashboard-card" style="animation-delay: 0.6s;">
+        <div class="card-icon">⚙️</div>
+        <h3>Settings</h3>
+        <p>Customize your experience</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAMES PAGE -->
+  <section id="gamesPage" class="page" style="display:none;">
+    <h2 class="games-title">🎮 Game Launcher</h2>
+    <p class="games-subtitle">Pick a game and play!</p>
+    <div id="gamesGrid" class="games-grid"></div>
+  </section>
+
+  <!-- AI CHAT PAGE -->
+  <section id="aiPage" class="page" style="display:none;">
+    <h2>AI Chat Assistant</h2>
+    <div id="chatBox" class="chat-box">
+      <div id="chatMessages" class="chat-messages">
+        <div class="chat-message bot">Hello! I'm your AI assistant. How can I help you today?</div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME REQUEST/BUG REPORT PAGE -->
+  <section id="requestPage" class="page" style="display:none;">
+    <h2 class="page-title">📝 Game Requests & Bug Reports</h2>
+    <p class="page-subtitle">Help us improve the arcade!</p>
+    
+    <div class="form-container">
+      <form onsubmit="submitRequest(event)" class="neon-form">
+        <div class="form-group">
+          <label for="requestType">Type</label>
+          <select id="requestType" required>
+            <option value="">Select Type</option>
+            <option value="game-request">Game Request</option>
+            <option value="bug-report">Bug Report</option>
+            <option value="feedback">General Feedback</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label for="requestTitle">Title</label>
+          <input type="text" id="requestTitle" placeholder="Brief title..." required>
+        </div>
+        
+        <div class="form-group">
+          <label for="requestMessage">Message</label>
+          <textarea id="requestMessage" placeholder="Tell us more..." rows="4" required></textarea>
+        </div>
+        
+        <button type="submit" class="glowing-button">Submit Request</button>
+      </form>
+    </div>
+
+    <div class="requests-list-container">
+      <h3>Recent Requests:</h3>
+      <div id="requestsList" class="requests-list">
+        <p style="color: #888; text-align: center;">No requests yet. Be the first!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUPPORT PAGE -->
+  <section id="supportPage" class="page" style="display:none;">
+    <h2 class="page-title">❤️ Support Us</h2>
+    <p class="page-subtitle">Help keep the Cats Arcade running!</p>
+    
+    <div class="support-message">
+      <p class="support-text">
+        🎮 Hey guys, if y'all wanna support me, you can! I accept:
+      </p>
+      <ul class="support-list">
+        <li>💳 Amazon Gift Cards</li>
+        <li>🎮 Steam Gift Cards</li>
+        <li>🎯 Fortnite V-Bucks</li>
+        <li>🏗️ Roblox Robux</li>
+        <li>🍔 Fast-Food Gift Cards</li>
+      </ul>
+      <p class="support-footer">Your support means everything to us! 🐱💚</p>
+    </div>
+
+    <div class="form-container">
+      <h3 style="text-align: center; color: #00ff88; margin-bottom: 20px;">💌 Send a Message</h3>
+      <form onsubmit="submitSupportMessage(event)" class="neon-form">
+        <div class="form-group">
+          <label for="supportName">Your Name</label>
+          <input type="text" id="supportName" placeholder="Your name..." required>
+        </div>
+        
+        <div class="form-group">
+          <label for="supportMessage">Message</label>
+          <textarea id="supportMessage" placeholder="Leave us a message..." rows="4" required></textarea>
+        </div>
+        
+        <button type="submit" class="glowing-button">Send Message</button>
+      </form>
+    </div>
+
+    <div class="support-messages-container">
+      <h3>Messages of Support:</h3>
+      <div id="supportMessagesList" class="support-messages-list">
+        <p style="color: #888; text-align: center;">No messages yet. Be the first to support us!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEMPLATE GENERATOR PAGE (PASSWORD PROTECTED) -->
+  <section id="templatePage" class="page" style="display:none;">
+    <h2 class="page-title">🎁 Template Generator</h2>
+    <p class="page-subtitle">Download or copy the complete website template</p>
+    
+    <div id="templatePasswordSection" class="template-container" style="text-align: center; padding: 40px;">
+      <h3>🔐 Enter Password</h3>
+      <input type="password" id="templatePassword" placeholder="Enter password..." style="padding: 10px; margin: 10px 0; font-size: 16px; border-radius: 5px; border: 2px solid #00ff88;" onkeypress="if(event.key==='Enter') {event.preventDefault(); verifyTemplatePassword();}">
+      <button onclick="verifyTemplatePassword(); return false;" class="glowing-button" style="margin: 10px 0; cursor: pointer;">Unlock</button>
+      <p id="templatePasswordError" style="color: #ff1493; display:none; margin-top: 15px;">❌ Wrong password!</p>
+    </div>
+    
+    <div id="templateContentSection" style="display:none;">
+      <div class="template-controls">
+        <button onclick="copyTemplateToClipboard()" class="template-btn copy-btn">
+          <span class="btn-icon">📋</span> Copy Template
+        </button>
+        <button onclick="downloadTemplateZip()" class="template-btn download-btn">
+          <span class="btn-icon">📦</span> Download Template (.zip)
+        </button>
+      </div>
+
+      <div class="template-preview">
+        <h3>Template Preview</h3>
+        <div class="code-preview">
+          <pre id="templateCode"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEBSITE HISTORY PAGE -->
+  <section id="historyPage" class="page" style="display:none;">
+    <h2 class="page-title">📚 Website History</h2>
+    <p class="page-subtitle">The story of The Cats Arcade</p>
+    
+    <div class="history-container" style="max-width: 800px; margin: 0 auto; padding: 20px;">
+      <div class="history-entry">
+        <h3>🎮 The Beginning (Mid January 2026)</h3>
+        <p>In January of 2026, Micah had an idea of an unblocked games website. Fun fact: before the name "The Cats Arcade," the name was actually "tha games website" and it was all plain!</p>
+      </div>
+      
+      <div class="history-entry">
+        <h3>🚀 Early Development (Early February 2026)</h3>
+        <p>Early February, Micah started to create and make the prototype. It was all buggy but it was still a start.</p>
+      </div>
+      
+      <div class="history-entry">
+        <h3>✨ Modern Era (Mid to Late March 2026 - Present)</h3>
+        <p>Now with the prototype upgraded and super clean and playable, Micah is adding new games, features, and more! The Cats Arcade has become a fully functional unblocked games arcade with a thriving community.</p>
+      </div>
+
+      <div class="creator-section">
+        <div class="creator-content">
+          <div class="creator-image-container">
+            <img src="./creator.jpg" alt="Micah - Creator" class="creator-image" style="max-width: 200px; width: 100%; border-radius: 12px; border: 3px solid #00ff88; box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);">
+            <p style="color: #00ff88; margin-top: 10px; font-size: 12px;">Micah - Creator</p>
+          </div>
+          <div class="creator-bio">
+            <h3>🌟 The Creator</h3>
+            <p>"Hi, I'm Micah, and I am the creator of this website. I was inspired by Quasar for making The Cats Arcade. Fun fact: some of you probably already know this, but I started getting into unblocked games and started with Google Sites! Now that I know how to code, I can make these types of websites! Thank you to everybody who was playing or supporting the games. I would never think I would get this far! Thank you guys!"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS PAGE -->
+  <section id="settingsPage" class="page" style="display:none;">
+    <h2>Settings</h2>
+    <div class="settings-container">
+      <div class="setting">
+        <h3>Theme Color</h3>
+        <select id="themeColorSelect" onchange="changeThemeColor(this.value)">
+          <option value="default">Default (Dark Blue)</option>
+          <option value="purple">Purple</option>
+          <option value="green">Green</option>
+          <option value="red">Red</option>
+          <option value="orange">Orange</option>
+        </select>
+      </div>
+
+      <div class="setting">
+        <h3>Dark/Light Mode</h3>
+        <button onclick="toggleTheme()">Current: <span id="themeLabel">Dark Mode</span></button>
+      </div>
+
+      <div class="setting">
+        <h3>Sound</h3>
+        <button id="soundToggle" onclick="toggleSound()">Sound: <span id="soundLabel">ON</span></button>
+      </div>
+
+      <div class="setting">
+        <h3>Panic Button</h3>
+        <button class="panic-btn" onclick="panicMode()">🚨 PANIC 🚨</button>
+        <p style="font-size: 12px; color: #888;">Hides the site and shows a fake webpage</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- UPDATE POPUP -->
+<div id="updatePopup" class="popup" style="display:none;">
+  <div class="popup-content">
+    <span class="close" onclick="closeUpdatePopup()">&times;</span>
+    <h2>✨ Latest Updates</h2>
+    <ul>
+      <li>✅ Added smooth hover animations for game cards</li>
+      <li>✅ Dark/Light mode toggle with CSS variables</li>
+      <li>✅ Robotic voice announcement</li>
+      <li>✅ Settings page with theme, sound, and panic button</li>
+      <li>✅ AI Chat Assistant</li>
+      <li>✅ Password protection</li>
+      <li>✅ Enhanced UI and animations</li>
+    </ul>
+    <button onclick="closeUpdatePopup()">Got it!</button>
+  </div>
+</div>
+
+<script>
+// --------- SETTINGS & THEME ---------
+const DEFAULT_PASSWORD = "012312";
+let soundEnabled = true;
+let currentTheme = localStorage.getItem('theme') || 'dark';
+let currentColor = localStorage.getItem('themeColor') || 'default';
+
+// Initialize theme and color
+window.addEventListener('DOMContentLoaded', () => {
+  if (currentTheme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+    document.getElementById('themeToggle').textContent = '☀️';
+    document.getElementById('themeLabel').textContent = 'Light Mode';
+  }
+  applyThemeColor(currentColor);
+  playStartupSound();
+});
+
+function login() {
+  const password = document.getElementById('passwordInput').value;
+  if (password === DEFAULT_PASSWORD) {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'block';
+    
+    // Update header text to Google Schoology
+    const headerH1 = document.querySelector('.glassmorphic-header h1');
+    if (headerH1) {
+      headerH1.textContent = 'Google Schoology';
+      
+      // Announce unlock with speech synthesis
+      if (soundEnabled && 'speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance('Google Schoology');
+        utterance.rate = 0.8;
+        utterance.pitch = 0.8;
+        speechSynthesis.speak(utterance);
+      }
+    }
+    
+    setTimeout(() => {
+      document.getElementById('updatePopup').style.display = 'block';
+    }, 500);
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  localStorage.setItem('theme', currentTheme);
+  
+  const toggle = document.getElementById('themeToggle');
+  const label = document.getElementById('themeLabel');
+  
+  if (currentTheme === 'light') {
+    toggle.textContent = '☀️';
+    label.textContent = 'Light Mode';
+  } else {
+    toggle.textContent = '🌙';
+    label.textContent = 'Dark Mode';
+  }
+}
+
+function changeThemeColor(color) {
+  currentColor = color;
+  localStorage.setItem('themeColor', color);
+  applyThemeColor(color);
+}
+
+function applyThemeColor(color) {
+  const root = document.documentElement;
+  const colors = {
+    default: { primary: '#333', secondary: '#444', accent: '#555' },
+    purple: { primary: '#2a1a4a', secondary: '#3a2a5a', accent: '#6a5a9a' },
+    green: { primary: '#1a3a1a', secondary: '#2a5a2a', accent: '#4a8a4a' },
+    red: { primary: '#4a1a1a', secondary: '#6a2a2a', accent: '#8a4a4a' },
+    orange: { primary: '#4a2a1a', secondary: '#6a3a2a', accent: '#8a5a3a' }
+  };
+  
+  const scheme = colors[color];
+  root.style.setProperty('--primary-bg', scheme.primary);
+  root.style.setProperty('--secondary-bg', scheme.secondary);
+  root.style.setProperty('--accent-color', scheme.accent);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const label = document.getElementById('soundLabel');
+  label.textContent = soundEnabled ? 'ON' : 'OFF';
+}
+
+function playStartupSound() {
+  if (soundEnabled && 'speechSynthesis' in window) {
+    const utterance = new SpeechSynthesisUtterance("The Cats Arcade");
+    utterance.rate = 0.8;
+    utterance.pitch = 0.8;
+    speechSynthesis.speak(utterance);
+  }
+}
+
+function closeUpdatePopup() {
+  document.getElementById('updatePopup').style.display = 'none';
+}
+
+function panicMode() {
+  if (soundEnabled) {
+    const utterance = new SpeechSynthesisUtterance("Panic mode activated");
+    speechSynthesis.speak(utterance);
+  }
+  window.location.href = 'https://www.google.com';
+}
+
+// --------- PAGE SWITCHING ---------
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  const page = document.getElementById(pageId);
+  if (pageId === 'proxyPage') {
+    page.style.display = 'flex';
+  } else {
+    page.style.display = 'block';
+  }
+
+  if (pageId === 'gamesPage') {
+    loadGames();
+  }
+}
+
+// --------- GAMES ---------
+const games = [
+  { title: "Retro Bowl", path: "games/retro-bowl/index.html" },
+  { title: "Example Ball", path: "games/example-ball/index.html" },
+  { title: "Chroma", path: "games/chroma/index.html" },
+  { title: "Geometry Dash", path: "games/geometry-dash/index.html" },
+  { title: "Pacman", path: "games/pacman/index.html" },
+  { title: "2048", path: "games/2048/index.html" },
+  { title: "Slope", path: "games/slope/index.html" },
+  { title: "Slope 2", path: "games/slope-2/index.html" },
+  { title: "Cookie Clicker", path: "games/cookie-clicker/index.html" },
+  { title: "Doodle Jump", path: "games/doodle-jump/index.html" },
+  { title: "FNF Week 6", path: "games/fnf-week6/index.html" },
+  { title: "Friday Night Funkin", path: "games/friday-night-funkin/index.html" },
+  { title: "Moto Classic", path: "games/moto-classic/index.html" },
+  { title: "Moto Winter", path: "games/moto-winter/index.html" },
+  { title: "Zombs Royale", path: "games/zombsroyale/index.html" }
+];
+
+function loadGames() {
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = '';
+
+  games.forEach(game => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <h3>${game.title}</h3>
+      <a href="${game.path}" target="_blank" onclick="playSound()">Play</a>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// --------- AI CHAT ---------
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  const message = input.value.trim();
+  
+  if (!message) return;
+
+  const chatMessages = document.getElementById('chatMessages');
+  
+  // Add user message
+  const userMsg = document.createElement('div');
+  userMsg.className = 'chat-message user';
+  userMsg.textContent = message;
+  chatMessages.appendChild(userMsg);
+  
+  input.value = '';
+
+  // Simulate AI response
+  setTimeout(() => {
+    const botMsg = document.createElement('div');
+    botMsg.className = 'chat-message bot';
+    botMsg.textContent = getAIResponse(message);
+    chatMessages.appendChild(botMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }, 500);
+  
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function getAIResponse(message) {
+  const lowerMsg = message.toLowerCase();
+  
+  if (lowerMsg.includes('hello') || lowerMsg.includes('hi')) {
+    return "Hi there! Welcome to The Cats Arcade. How can I help?";
+  } else if (lowerMsg.includes('game')) {
+    return "We have 15 awesome games! Go to the Games tab to check them out.";
+  } else if (lowerMsg.includes('help')) {
+    return "I can help you with information about games, settings, or just chat!";
+  } else if (lowerMsg.includes('cat')) {
+    return "🐱 Meow! Cats are awesome, and so is this arcade!";
+  } else if (lowerMsg.includes('password')) {
+    return "I can't help with that, but the password is a simple 4-digit number... 😉";
+  } else {
+    const responses = [
+      "That's interesting! Tell me more.",
+      "Cool! Anything else you'd like to know?",
+      "I'm learning! Thanks for chatting with me.",
+      "That sounds fun! Want to play a game instead?",
+      "I like your style!"
+    ];
+    return responses[Math.floor(Math.random() * responses.length)];
+  }
+}
+
+function playSound() {
+  if (soundEnabled) {
+    const utterance = new SpeechSynthesisUtterance("Loading game");
+    speechSynthesis.speak(utterance);
+  }
+}
+
+// --------- GAME REQUESTS & BUG REPORTS ---------
+function submitRequest(e) {
+  e.preventDefault();
+  
+  const type = document.getElementById('requestType').value;
+  const title = document.getElementById('requestTitle').value;
+  const message = document.getElementById('requestMessage').value;
+  
+  // Get existing requests from localStorage
+  let requests = JSON.parse(localStorage.getItem('gameRequests')) || [];
+  
+  // Add new request
+  const newRequest = {
+    id: Date.now(),
+    type: type,
+    title: title,
+    message: message,
+    date: new Date().toLocaleDateString()
+  };
+  
+  requests.unshift(newRequest);
+  localStorage.setItem('gameRequests', JSON.stringify(requests));
+  
+  // Reset form
+  document.getElementById('requestType').value = '';
+  document.getElementById('requestTitle').value = '';
+  document.getElementById('requestMessage').value = '';
+  
+  // Refresh display
+  displayRequests();
+  
+  // Show success feedback
+  playSoundEffect('unlock');
+  alert('Thank you for your request! 🐱');
+}
+
+function displayRequests() {
+  const requests = JSON.parse(localStorage.getItem('gameRequests')) || [];
+  const list = document.getElementById('requestsList');
+  
+  if (requests.length === 0) {
+    list.innerHTML = '<p style="color: #888; text-align: center;">No requests yet. Be the first!</p>';
+    return;
+  }
+  
+  list.innerHTML = requests.map(req => `
+    <div class="request-item">
+      <span class="request-type">${req.type.replace('-', ' ').toUpperCase()}</span>
+      <div class="request-title">${req.title}</div>
+      <div class="request-message">${req.message}</div>
+      <div class="request-date">📅 ${req.date}</div>
+    </div>
+  `).join('');
+}
+
+// --------- SUPPORT PAGE ---------
+function submitSupportMessage(e) {
+  e.preventDefault();
+  
+  const name = document.getElementById('supportName').value;
+  const message = document.getElementById('supportMessage').value;
+  
+  // Get existing messages from localStorage
+  let messages = JSON.parse(localStorage.getItem('supportMessages')) || [];
+  
+  // Add new message
+  const newMessage = {
+    id: Date.now(),
+    name: name,
+    message: message,
+    date: new Date().toLocaleDateString()
+  };
+  
+  messages.unshift(newMessage);
+  localStorage.setItem('supportMessages', JSON.stringify(messages));
+  
+  // Reset form
+  document.getElementById('supportName').value = '';
+  document.getElementById('supportMessage').value = '';
+  
+  // Refresh display
+  displaySupportMessages();
+  
+  // Show success feedback
+  playSoundEffect('unlock');
+  alert('Thank you so much for your support! 🐱❤️');
+}
+
+function displaySupportMessages() {
+  const messages = JSON.parse(localStorage.getItem('supportMessages')) || [];
+  const list = document.getElementById('supportMessagesList');
+  
+  if (messages.length === 0) {
+    list.innerHTML = '<p style="color: #888; text-align: center;">No messages yet. Be the first to support us!</p>';
+    return;
+  }
+  
+  list.innerHTML = messages.map(msg => `
+    <div class="support-message-item">
+      <div class="message-author">💌 ${msg.name}</div>
+      <div class="message-text">${msg.message}</div>
+      <div class="request-date">📅 ${msg.date}</div>
+    </div>
+  `).join('');
+}
+
+// Initialize forms on page load
+window.addEventListener('load', () => {
+  displayRequests();
+  displaySupportMessages();
+});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script>
+// --------- TEMPLATE GENERATOR ---------
+
+function openTemplatePasscodeModal() {
+  document.getElementById('templatePasscodeModal').style.display = 'flex';
+  document.getElementById('templatePasscode').value = '';
+  document.getElementById('templatePasscode').focus();
+  document.getElementById('passcodeError').style.display = 'none';
+}
+
+function closeTemplatePasscodeModal() {
+  document.getElementById('templatePasscodeModal').style.display = 'none';
+  document.getElementById('templatePasscode').value = '';
+  document.getElementById('passcodeError').style.display = 'none';
+}
+
+function verifyTemplatePasscode() {
+  const passcode = document.getElementById('templatePasscode').value.trim();
+  
+  if (passcode === "0231") {
+    closeTemplatePasscodeModal();
+    document.getElementById('templatePage').style.display = 'block';
+    document.querySelectorAll('.page').forEach(p => {
+      if (p.id !== 'templatePage') p.style.display = 'none';
+    });
+    loadTemplatePreview();
+    
+    if (typeof soundEnabled !== 'undefined' && soundEnabled && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance('Template Generator Unlocked');
+      utterance.rate = 0.8;
+      speechSynthesis.speak(utterance);
+    }
+  } else {
+    document.getElementById('passcodeError').style.display = 'block';
+    document.getElementById('templatePasscode').value = '';
+    document.getElementById('templatePasscode').focus();
+  }
+}
+
+function loadTemplatePreview() {
+  const codeElement = document.getElementById('templateCode');
+  if (!codeElement) return;
+  
+  const templatePreviewText = `<!-- THE CATS ARCADE - BASIC TEMPLATE -->
+<!DOCTYPE html>
+<html>
+<head>
+  <title>The Cats Arcade</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <h1>The Cats Arcade</h1>
+  <p>Neon-themed arcade with games and animations</p>
+  <script src="./js/app.js"><\/script>
+</body>
+</html>
+
+/* CSS Variables */
+:root {
+  --primary-bg: #1a1a2e;
+  --accent-color: #00ff88;
+  --border-color: #00ff88;
+}
+
+body {
+  background: var(--primary-bg);
+  color: var(--accent-color);
+  font-family: Arial, sans-serif;
+}
+
+.card {
+  border: 2px solid var(--border-color);
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(0, 255, 136, 0.6);
+}`;
+  
+  codeElement.textContent = templatePreviewText;
+}
+
+function copyTemplateToClipboard() {
+  const templateCode = document.getElementById('templateCode');
+  if (!templateCode) return;
+  
+  const code = templateCode.textContent;
+  
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    if (!btn) return;
+    
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="btn-icon">✅</span> Copied!';
+    btn.style.background = 'linear-gradient(135deg, #00ff88, #4a9d6f)';
+    
+    setTimeout(() => {
+      btn.innerHTML = originalText;
+      btn.style.background = 'linear-gradient(135deg, #00ff88, #00ccff)';
+    }, 2000);
+    
+    if (typeof soundEnabled !== 'undefined' && soundEnabled) {
+      const utterance = new SpeechSynthesisUtterance('Template copied to clipboard');
+      speechSynthesis.speak(utterance);
+    }
+  }).catch(err => {
+    console.error('Failed to copy:', err);
+    alert('Failed to copy. Please try again.');
+  });
+}
+
+function downloadTemplateZip() {
+  if (typeof JSZip === 'undefined') {
+    alert('JSZip library not loaded. Try again in a moment.');
+    return;
+  }
+  
+  try {
+    const zip = new JSZip();
+    
+    // HTML content
+    const htmlContent = "<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>The Cats Arcade</title>\n  <link rel=\"stylesheet\" href=\"./css/styles.css\">\n</head>\n<body>\n  <h1>The Cats Arcade</h1>\n  <p>Welcome to the template! Customize with your content.</p>\n  <script src=\"./js/app.js\"><\/script>\n</body>\n</html>";
+
+    // CSS content
+    const cssContent = ":root {\n  --primary-bg: #1a1a2e;\n  --secondary-bg: #16213e;\n  --accent-color: #00ff88;\n  --text-light: #fff;\n  --border-color: #00ff88;\n}\n\nbody {\n  background: var(--primary-bg);\n  color: var(--text-light);\n  font-family: Arial, sans-serif;\n  margin: 0;\n  padding: 20px;\n}\n\nh1 {\n  color: var(--accent-color);\n  text-shadow: 0 0 10px rgba(0, 255, 136, 0.3);\n}\n\n.card {\n  background: var(--secondary-bg);\n  border: 2px solid var(--border-color);\n  padding: 20px;\n  border-radius: 10px;\n  transition: all 0.3s ease;\n}\n\n.card:hover {\n  transform: scale(1.05);\n  box-shadow: 0 0 20px rgba(0, 255, 136, 0.6);\n}";
+
+    // JavaScript content
+    const jsContent = "// The Cats Arcade - Main App\nconsole.log('Template Loaded!');\n\nfunction toggleTheme() {\n  const current = document.documentElement.getAttribute('data-theme');\n  const next = current === 'light' ? 'dark' : 'light';\n  document.documentElement.setAttribute('data-theme', next);\n}";
+
+    // README
+    const readmeContent = "# The Cats Arcade Template\n\nNeon-themed arcade website template.\n\n## Features\n- Glassmorphic design\n- Responsive layout\n- Dark/Light mode\n- Smooth animations\n\n## Getting Started\n1. Open index.html\n2. Customize CSS variables\n3. Add your content\n4. Deploy\n\n## License\nFree to use and modify!\n\nMeow!";
+
+    zip.file('index.html', htmlContent);
+    zip.folder('css').file('styles.css', cssContent);
+    zip.folder('js').file('app.js', jsContent);
+    zip.file('README.md', readmeContent);
+    
+    zip.generateAsync({type: 'blob'}).then(blob => {
+      saveAs(blob, 'TheCatsArcade-Template.zip');
+      
+      if (typeof soundEnabled !== 'undefined' && soundEnabled) {
+        const utterance = new SpeechSynthesisUtterance('Template downloaded');
+        speechSynthesis.speak(utterance);
+      }
+    });
+  } catch(err) {
+    console.error('Download error:', err);
+    alert('Error creating download. Please try again.');
+  }
+}
+
+// Close modal on background click
+window.addEventListener('click', (e) => {
+  const modal = document.getElementById('templatePasscodeModal');
+  if (modal && e.target === modal) {
+    closeTemplatePasscodeModal();
+  }
+});
+</script>
+
+<script src="./js/app.js"></script>
+</body>
+</html>
